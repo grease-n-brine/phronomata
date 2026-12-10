@@ -57,4 +57,4 @@ The framework provides a setting for examining questions such as:
 
 Frozen weights, altered feedback timing, shorter traces, and alternative starting states are possible interventions for separating these effects. Task completion, action sequences, weight evolution, retained connectivity, and activation saturation provide complementary observations. Their relevance depends on the particular question and environment.
 
-State snapshots are intended to support trajectory inspection, rollback, and comparisons from a common starting condition. For recurrent control, that condition includes internal activity and environment state as well as weights; exact replay also depends on traces, pending inputs, and random-generator state. These facilities serve exploratory work without prescribing a benchmark suite or a fixed evaluation protocol.
+State snapshots are intended to support trajectory inspection, rollback, and comparisons from a common starting condition.
