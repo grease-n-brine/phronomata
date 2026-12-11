@@ -45,3 +45,14 @@ Here $\lambda$ controls trace persistence, $\eta$ is the learning rate, and $v(t
 ## Status
 
 The implementation provides recurrent dynamics, transient input injection, episode reset, index-addressed action decoding, eligibility-trace accumulation and decay, and scalar-valence weight updates. Focused unit tests cover the core reservoir, layout, decoder, trace, valence, and cursor-task behavior.
+
+## Initial results
+
+In a deterministic demonstration using seed 42, 200 episodes, a 40-tick limit, and the same cursor and target draws for both conditions, the local-trace and scalar-valence configuration produced no measurable improvement over frozen weights:
+
+| Condition | Success | Mean steps | Mean final distance |
+| --- | ---: | ---: | ---: |
+| Frozen weights | 3.0% | 38.83 | 0.650 |
+| Local trace and scalar valence | 3.0% | 38.83 | 0.650 |
+
+Both conditions exhausted the episode limit on nearly every run and ended far from the target on average. This result is limited to the current network, task interface, parameters, and seed. It is not evidence that eligibility traces or scalar valence can never learn this setting, but it does not currently support that hypothesis.
