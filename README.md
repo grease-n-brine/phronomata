@@ -1,60 +1,58 @@
 # phronomata
 
+> **Project Status: NEGATIVE.** The flat recurrent reservoir, co-activity eligibility traces, and scalar-valence weight updates have not yet improved performance beyond a matched frozen-weight control in the initial 1D cursor experiment. Phronomata is therefore being retained as a falsification-oriented study.
+
 **Local credit assignment in recurrent sensorimotor control**
 
-Phronomata is an exploratory framework for investigating learning in a flat recurrent network with local activity traces and a shared scalar feedback signal. Cursor displacement, key presses, and clicks provide a sensorimotor setting in which to examine temporal credit assignment. The framework is organized around a question: under what conditions, if any, can this restricted learning mechanism acquire closed-loop control under delayed feedback? Trace duration, exploration, connectivity, and training initial states are variables through which that question can be examined.
+Phronomata examines whether a flat recurrent network can learn sensorimotor control through local activity histories and shared scalar feedback. The present objective is to determine whether this learning mechanism fails, and to characterize the conditions under which failure occurs, before introducing additional structure or claiming a viable learning principle.
+
+## Implemented experiment
+
+The current Java program demonstrates a one-dimensional cursor task. A cursor and target are represented by normalized positions in `[-1, 1]`. Two input nodes receive cursor and target position, one output node determines cursor movement, and the remaining nodes form a recurrent pool.
+
+Each episode starts from a reset reservoir state. At every tick:
+
+1. Cursor and target positions are injected into the input slice.
+2. Prior activations are copied before the synchronous reservoir update.
+3. The trace updater decays old traces and accumulates local co-activity.
+4. The action decoder converts output activation into bounded cursor movement.
+5. Success or failure supplies a scalar terminal valence.
+
+The same reservoir can be run with terminal valence disabled or enabled. The entry point compares a frozen-weight run with a valence-learning run under matched random seeds.
 
 ## Recurrent dynamics
 
-The network consists of $N$ leaky units with potential $h_i$, activation $a_i$, gain $g_i$, bias $b_i$, and retention $r_i \in [0,1)$. A directed weight $W_{ij}$ connects source $i$ to destination $j$. For tick $t$, the update is
+The network consists of $N$ leaky units with potential $h_i$, activation $a_i$, gain $g_i$, bias $b_i$, and retention $r_i \in [0,1)$. A directed weight $W_{ij}$ connects source $i$ to destination $j$. For tick $t$, the synchronous update is
 
-$$
-\begin{aligned}
-d_j(t) &= \sum_{i=0}^{N-1} a_i(t-1)W_{ij}(t) + I_j(t) + b_j, \\
-h_j(t) &= r_j h_j(t-1) + (1-r_j)d_j(t), \\
-a_j(t) &= \tanh\!\left(g_j h_j(t)\right).
-\end{aligned}
-$$
+$d_j(t) = \sum_{i=0}^{N-1} a_i(t-1)W_{ij}(t) + I_j(t) + b_j$
 
-All recurrent inputs use the same prior activation vector. Updates are therefore synchronous. External drive $I_j(t)$ accumulates within a tick and is cleared after the state update. Weights and eligibility traces use source-destination indexing.
+$h_j(t) = r_j h_j(t-1) + (1-r_j)d_j(t)$
 
-Units have no assigned spatial coordinates or layer membership. The intended control interface assigns sensory drive and action readout to disjoint index sets within the pool. Recurrent connectivity supplies the temporal coupling; the interface supplies the correspondence between network activity and task variables.
+$a_j(t) = \tanh\left(g_j h_j(t)\right)$
 
-## Local plasticity and temporal credit
+Units have no assigned spatial coordinates or layer membership. Connectivity and index-addressed input and output slices supply the complete interface.
 
-The proposed learning mechanism associates each connection with a decaying eligibility trace and applies a common scalar valence $v(t)$ to eligible connections. A candidate co-activity rule is
+## Local plasticity
 
-$$
-\begin{aligned}
-e_{ij}(t) &= \lambda e_{ij}(t-1) + a_i(t-1)a_j(t), \\
-W_{ij}(t+1) &= W_{ij}(t) + \eta v(t)e_{ij}(t),
-\end{aligned}
-$$
+The eligibility trace uses local co-activity between each source and destination:
 
-where $\lambda \in [0,1)$ controls trace persistence and $\eta$ is the learning rate. This rule illustrates the class of local updates of interest. Raw feedback, baseline-centered feedback, and prediction residuals provide different possible definitions of valence, each with a different effect on the expected update.
+$e_{ij}(t) = \lambda e_{ij}(t-1) + a_i(t-1)a_j(t)$
 
-A co-activity trace records association between local activity and subsequent feedback. It does not by itself identify the causal contribution of a connection to task return. In recurrent dynamics, several connections may remain eligible after an action, including connections unrelated to its outcome. Longer trace persistence extends the interval over which feedback can influence weights and also increases overlap between candidate causes.
+$W_{ij}(t+1) = W_{ij}(t) + \eta v(t)e_{ij}(t)$
 
-No trajectory is differentiated through time. A policy-gradient interpretation would additionally require a specified stochastic policy and an eligibility estimator derived from that policy; co-activity alone supplies neither. The candidate update is a reward-modulated local plasticity rule whose ability to assign useful temporal credit remains an open question.
+Here $\lambda$ controls trace persistence, $\eta$ is the learning rate, and $v(t)$ is scalar valence. This is a reward-modulated local plasticity rule, not an exact policy-gradient or backpropagation-through-time procedure.
 
-Structural pruning introduces a further intervention on the dynamics. Magnitude-based and trace-based criteria expose different aspects of connectivity: a connection with low recent eligibility may still be important in states rarely visited during training. Thresholds, pruning intervals, and the possibility of connection regrowth offer additional ways to examine the relation between network structure and behavior.
+## Status
 
-## State visitation and reverse curricula
+The implementation provides recurrent dynamics, transient input injection, episode reset, index-addressed action decoding, eligibility-trace accumulation and decay, and scalar-valence weight updates. Focused unit tests cover the core reservoir, layout, decoder, trace, valence, and cursor-task behavior.
 
-Delayed feedback and insufficient state visitation impose distinct constraints. A local rule cannot associate activity with successful outcomes if exploration never produces those outcomes. Reverse curricula offer a way to vary this constraint by concentrating initial states near task completion and progressively extending the remaining control horizon. The initial-state distribution and the conditions for extending that horizon are themselves objects of investigation.
+## Initial results
 
-Exploration may act on inputs, actions, or plasticity updates. These interventions alter both the states encountered and the activity eligible for reinforcement. Their interaction with trace persistence may help explain why a local rule produces useful behavior in one setting and fails in another. Behavior acquired near a goal also raises a transfer question: whether the same dynamics remain effective when control begins farther from completion.
+In a deterministic demonstration using seed 42, 200 episodes, a 40-tick limit, and the same cursor and target draws for both conditions, the local-trace and scalar-valence configuration produced no measurable improvement over frozen weights:
 
-## Questions the framework supports
+| Condition | Success | Mean steps | Mean final distance |
+| --- | ---: | ---: | ---: |
+| Frozen weights | 3.0% | 38.83 | 0.650 |
+| Local trace and scalar valence | 3.0% | 38.83 | 0.650 |
 
-The framework provides a setting for examining questions such as:
-
-- How does trace persistence affect the association between past activity and delayed feedback?
-- When does valence modulation produce persistent behavioral change, and when does it primarily amplify recurrent activity?
-- How do exploration and training initial states affect access to informative feedback?
-- Under what conditions does pruning preserve, disrupt, or reorganize an acquired behavior?
-- How sensitive is behavior to recurrent state, initialization, and the timing of external input?
-
-Frozen weights, altered feedback timing, shorter traces, and alternative starting states are possible interventions for separating these effects. Task completion, action sequences, weight evolution, retained connectivity, and activation saturation provide complementary observations. Their relevance depends on the particular question and environment.
-
-State snapshots are intended to support trajectory inspection, rollback, and comparisons from a common starting condition.
+Both conditions exhausted the episode limit on nearly every run and ended far from the target on average. This result is limited to the current network, task interface, parameters, and seed. It is not evidence that eligibility traces or scalar valence can never learn this setting, but it does not currently support that hypothesis.
