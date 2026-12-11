@@ -50,6 +50,13 @@ public final class Reservoir {
         }
     }
 
+    public void reset() {
+        for (Node node : nodes) {
+            node.reset();
+        }
+        clearEligibilityTraces();
+    }
+
     public void tick() {
         int n = nodes.length;
         double[] priorActivations = new double[n];
