@@ -30,6 +30,12 @@ public final class Node {
         this.externalInput = 0.0;
     }
 
+    public void reset() {
+        potential = 0.0;
+        activation = 0.0;
+        externalInput = 0.0;
+    }
+
     public void step(double incomingWeightedSum) {
         double drive = incomingWeightedSum + externalInput + bias;
         this.potential = retention * this.potential + (1.0 - retention) * drive;
